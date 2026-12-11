@@ -1,19 +1,22 @@
 
 const User = require("../model/userSchema");
 
-const createUser = async (data) => {
-  const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,}$/;
+const validatePassword = (password) => {
+  const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,}$/;
 
-  if (!passwordRegex.test(data.password || "")) {
+  if (!regex.test(password || "")) {
     const error = new Error(
       "Password must contain at least 8 characters, uppercase, lowercase and special character"
     );
     error.name = "ValidationError";
     throw error;
   }
+};
+
+const createUser = async (data) => {
+  validatePassword(data.password);
 
   const user = await User.create(data);
-  user.password = undefined;
   return user;
 };
 
@@ -29,10 +32,13 @@ const updateUser = async (id, data) => {
   const user = await User.findById(id);
   if (!user) return null;
 
+  if (data.password !== undefined) {
+    validatePassword(data.password);
+  }
+
   Object.assign(user, data);
   await user.save();
 
-  user.password = undefined;
   return user;
 };
 
@@ -47,4 +53,5 @@ module.exports = {
   updateUser,
   deleteUser
 };
+
 
