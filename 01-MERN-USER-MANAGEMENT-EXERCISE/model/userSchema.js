@@ -7,7 +7,8 @@ const userSchema = new mongoose.Schema(
     name: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
+      minlength: 1
     },
     email: {
       type: String,
@@ -21,6 +22,12 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       minlength: 8,
+      validate: {
+        validator: function(value) {
+          return /^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,}$/.test(value);
+        },
+        message: "Password must contain uppercase, lowercase and special character"
+      },
       select: false
     },
     age: {
@@ -47,3 +54,4 @@ userSchema.methods.comparePassword = async function (password) {
 };
 
 module.exports = mongoose.model("User", userSchema);
+
