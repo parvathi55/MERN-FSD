@@ -38,7 +38,7 @@ const getUser = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "User fetched successfully",
-      data: safeUserData(user),
+      data: user,
     });
   } catch (error) {
     next(error);
@@ -82,5 +82,6 @@ module.exports = {
   updateUserDetails,
   removeUser,
 };
+
 
 
