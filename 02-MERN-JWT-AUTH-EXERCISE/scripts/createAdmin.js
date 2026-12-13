@@ -2,19 +2,36 @@
 require("dotenv").config();
 
 const mongoose = require("mongoose");
-const bcrypt = require("bcryptjs");
 const connectDB = require("../config/db");
 const User = require("../model/userSchema");
 
 const createAdmin = async () => {
   try {
+    const requiredFields = [
+      "MONGO_URI",
+      "ADMIN_NAME",
+      "ADMIN_EMAIL",
+      "ADMIN_PASSWORD",
+      "ADMIN_AGE",
+    ];
+
+    const missingFields = requiredFields.filter(
+      (field) => !process.env[field]
+    );
+
+    if (missingFields.length > 0) {
+      throw new Error(
+        `Missing environment variables: ${missingFields.join(", ")}`
+      );
+    }
+
     await connectDB();
 
-    const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase().trim();
-    const adminPassword = process.env.ADMIN_PASSWORD;
+    const adminEmail = process.env.ADMIN_EMAIL.toLowerCase().trim();
+    const adminAge = Number(process.env.ADMIN_AGE);
 
-    if (!adminEmail || !adminPassword || !process.env.ADMIN_NAME) {
-      throw new Error("ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD must be set in .env");
+    if (!Number.isInteger(adminAge) || adminAge < 18) {
+      throw new Error("ADMIN_AGE must be a valid number of at least 18");
     }
 
     const existingAdmin = await User.findOne({ role: "ADMIN" });
@@ -27,14 +44,16 @@ const createAdmin = async () => {
     const existingUser = await User.findOne({ email: adminEmail });
 
     if (existingUser) {
-      throw new Error("This email is already registered as a normal user.");
+      throw new Error(
+        "This email is already registered as a normal user."
+      );
     }
 
     const admin = await User.create({
       name: process.env.ADMIN_NAME,
       email: adminEmail,
-      password: adminPassword,
-      age: Number(process.env.ADMIN_AGE) || 30,
+      password: process.env.ADMIN_PASSWORD,
+      age: adminAge,
       role: "ADMIN",
     });
 
@@ -44,8 +63,11 @@ const createAdmin = async () => {
     console.error("Admin creation failed:", error.message);
     process.exitCode = 1;
   } finally {
-    await mongoose.disconnect();
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.disconnect();
+    }
   }
 };
 
 createAdmin();
+

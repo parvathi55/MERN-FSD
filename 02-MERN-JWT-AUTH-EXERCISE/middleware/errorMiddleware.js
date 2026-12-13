@@ -3,12 +3,13 @@ const errorMiddleware = (err, req, res, next) => {
   console.error(err);
 
   let statusCode = err.statusCode || 500;
-  let message = err.message || "Internal Server Error";
+  let message = err.message || "Internal server error";
   let errors;
 
   if (err.name === "ValidationError") {
     statusCode = 400;
     message = "Validation failed";
+
     errors = Object.values(err.errors).map((item) => ({
       field: item.path,
       message: item.message,
@@ -22,7 +23,12 @@ const errorMiddleware = (err, req, res, next) => {
 
   if (err.name === "CastError") {
     statusCode = 400;
-    message = "Invalid ID format";
+    message = "Invalid user id";
+  }
+
+  if (statusCode >= 500) {
+    statusCode = 500;
+    message = "Internal server error";
   }
 
   res.status(statusCode).json({
@@ -33,4 +39,5 @@ const errorMiddleware = (err, req, res, next) => {
 };
 
 module.exports = errorMiddleware;
+
 

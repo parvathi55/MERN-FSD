@@ -7,10 +7,16 @@ const User = require("../model/userSchema");
 
 const resetPassword = async () => {
   try {
+    if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD) {
+      throw new Error(
+        "ADMIN_EMAIL and ADMIN_PASSWORD must be set in .env"
+      );
+    }
+
     await connectDB();
 
     const user = await User.findOne({
-      email: "admin@example.com",
+      email: process.env.ADMIN_EMAIL.toLowerCase().trim(),
       role: "ADMIN",
     });
 
@@ -23,11 +29,14 @@ const resetPassword = async () => {
 
     console.log("Admin password reset successfully");
   } catch (error) {
-    console.error(error.message);
+    console.error("Password reset failed:", error.message);
     process.exitCode = 1;
   } finally {
-    await mongoose.disconnect();
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.disconnect();
+    }
   }
 };
 
 resetPassword();
+

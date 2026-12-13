@@ -21,7 +21,15 @@ const register = async (req, res, next) => {
     res.status(201).json({
       success: true,
       message: "User registered successfully",
-      user,
+      data: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        age: user.age,
+        role: user.role,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+      },
     });
   } catch (error) {
     next(error);
@@ -40,7 +48,7 @@ const login = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Login successful",
-      user: {
+      data: {
         _id: user._id,
         name: user.name,
         email: user.email,
@@ -62,7 +70,7 @@ const logout = (req, res) => {
 
   res.status(200).json({
     success: true,
-    message: "Logout successful",
+    message: "Logged out successfully",
   });
 };
 
@@ -72,7 +80,7 @@ const getMe = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      user,
+      data: user,
     });
   } catch (error) {
     next(error);
@@ -85,3 +93,4 @@ module.exports = {
   logout,
   getMe,
 };
+

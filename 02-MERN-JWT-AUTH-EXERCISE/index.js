@@ -11,19 +11,23 @@ const errorMiddleware = require("./middleware/errorMiddleware");
 
 const app = express();
 
+// Middleware
 app.use(express.json());
 app.use(cookieParser());
 
+// Health Check
 app.get("/health", (req, res) => {
   res.status(200).json({
-    success: true,
-    message: "JWT Authentication API is running",
+    status: "OK",
+    message: "Server is running",
   });
 });
 
+// API Routes
 app.use("/api/auth", authRoute);
 app.use("/api/users", userRoute);
 
+// 404 Route Handler
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -31,8 +35,10 @@ app.use((req, res) => {
   });
 });
 
+// Global Error Handler
 app.use(errorMiddleware);
 
+// Start Server
 const startServer = async () => {
   try {
     await connectDB();
@@ -49,4 +55,5 @@ const startServer = async () => {
 };
 
 startServer();
+
 

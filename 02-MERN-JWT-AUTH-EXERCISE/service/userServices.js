@@ -1,4 +1,5 @@
 
+const mongoose = require("mongoose");
 const User = require("../model/userSchema");
 
 const getAllUsers = async () => {
@@ -6,6 +7,12 @@ const getAllUsers = async () => {
 };
 
 const getUserById = async (userId) => {
+  if (!mongoose.Types.ObjectId.isValid(userId)) {
+    const error = new Error("Invalid user id");
+    error.statusCode = 400;
+    throw error;
+  }
+
   const user = await User.findById(userId);
 
   if (!user) {
@@ -18,6 +25,12 @@ const getUserById = async (userId) => {
 };
 
 const updateUser = async (userId, updateData, loggedInUser) => {
+  if (!mongoose.Types.ObjectId.isValid(userId)) {
+    const error = new Error("Invalid user id");
+    error.statusCode = 400;
+    throw error;
+  }
+
   const user = await User.findById(userId);
 
   if (!user) {
@@ -36,7 +49,9 @@ const updateUser = async (userId, updateData, loggedInUser) => {
   const isOwner = loggedInUser._id.toString() === userId.toString();
 
   if (!isOwner && !isAdmin) {
-    const error = new Error("You are not authorized to update this user");
+    const error = new Error(
+      "Access denied: you can only access your own profile"
+    );
     error.statusCode = 403;
     throw error;
   }
@@ -70,6 +85,12 @@ const updateUser = async (userId, updateData, loggedInUser) => {
 };
 
 const deleteUser = async (userId) => {
+  if (!mongoose.Types.ObjectId.isValid(userId)) {
+    const error = new Error("Invalid user id");
+    error.statusCode = 400;
+    throw error;
+  }
+
   const user = await User.findById(userId);
 
   if (!user) {
@@ -89,6 +110,7 @@ module.exports = {
   updateUser,
   deleteUser,
 };
+
 
 
 

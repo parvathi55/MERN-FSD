@@ -6,14 +6,25 @@ const {
   deleteUser,
 } = require("../service/userServices");
 
+const safeUserData = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  age: user.age,
+  role: user.role,
+  createdAt: user.createdAt,
+  updatedAt: user.updatedAt,
+});
+
 const getUsers = async (req, res, next) => {
   try {
     const users = await getAllUsers();
 
     res.status(200).json({
       success: true,
+      message: "Users fetched successfully",
       count: users.length,
-      users,
+      data: users,
     });
   } catch (error) {
     next(error);
@@ -24,19 +35,10 @@ const getUser = async (req, res, next) => {
   try {
     const user = await getUserById(req.params.id);
 
-    const isAdmin = req.user.role === "ADMIN";
-    const isOwner = req.user._id.toString() === req.params.id;
-
-    if (!isAdmin && !isOwner) {
-      return res.status(403).json({
-        success: false,
-        message: "You are not authorized to view this user",
-      });
-    }
-
     res.status(200).json({
       success: true,
-      user,
+      message: "User fetched successfully",
+      data: safeUserData(user),
     });
   } catch (error) {
     next(error);
@@ -54,7 +56,7 @@ const updateUserDetails = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "User updated successfully",
-      user,
+      data: safeUserData(user),
     });
   } catch (error) {
     next(error);
@@ -63,12 +65,11 @@ const updateUserDetails = async (req, res, next) => {
 
 const removeUser = async (req, res, next) => {
   try {
-    const user = await deleteUser(req.params.id);
+    await deleteUser(req.params.id);
 
     res.status(200).json({
       success: true,
       message: "User deleted successfully",
-      user,
     });
   } catch (error) {
     next(error);
@@ -81,3 +82,5 @@ module.exports = {
   updateUserDetails,
   removeUser,
 };
+
+
