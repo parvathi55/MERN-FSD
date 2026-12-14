@@ -41,6 +41,10 @@ app.use(errorMiddleware);
 // Start Server
 const startServer = async () => {
   try {
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET is missing in .env");
+    }
+
     await connectDB();
 
     const PORT = process.env.PORT || 5000;

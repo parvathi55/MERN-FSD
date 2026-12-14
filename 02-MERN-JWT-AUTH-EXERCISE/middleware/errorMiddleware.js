@@ -10,10 +10,7 @@ const errorMiddleware = (err, req, res, next) => {
     statusCode = 400;
     message = "Validation failed";
 
-    errors = Object.values(err.errors).map((item) => ({
-      field: item.path,
-      message: item.message,
-    }));
+    errors = Object.values(err.errors).map((item) => item.message);
   }
 
   if (err.code === 11000) {

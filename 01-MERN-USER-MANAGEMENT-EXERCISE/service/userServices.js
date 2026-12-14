@@ -1,14 +1,33 @@
 
 const User = require("../model/userSchema");
 
-const validatePassword = (password) => {
-  const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,}$/;
+// Helper: build an error that the error middleware understands
+const createError = (statusCode, message) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+};
 
-  if (!regex.test(password || "")) {
-    const error = new Error(
-      "Password must contain at least 8 characters, uppercase, lowercase and special character"
-    );
+// Validate the PLAIN password (before hashing)
+const validatePassword = (password) => {
+  const messages = [];
+
+  if (typeof password !== "string" || password.length === 0) {
+    messages.push("Password is required");
+  } else {
+    if (password.length < 8) messages.push("Password must be at least 8 characters");
+    if (!/[a-z]/.test(password)) messages.push("Password must contain a lowercase letter");
+    if (!/[A-Z]/.test(password)) messages.push("Password must contain an uppercase letter");
+    if (!/[^A-Za-z0-9]/.test(password)) messages.push("Password must contain a special character");
+  }
+
+  if (messages.length > 0) {
+    const error = new Error("Validation failed");
     error.name = "ValidationError";
+    error.errors = {};
+    messages.forEach((message, index) => {
+      error.errors[`password${index}`] = { message };
+    });
     throw error;
   }
 };
@@ -25,12 +44,18 @@ const getAllUsers = async () => {
 };
 
 const getUserById = async (id) => {
-  return await User.findById(id);
+  const user = await User.findById(id);
+  if (!user) throw createError(404, "User not found");
+  return user;
 };
 
 const updateUser = async (id, data) => {
   const user = await User.findById(id);
-  if (!user) return null;
+  if (!user) throw createError(404, "User not found");
+
+  if (!data || Object.keys(data).length === 0) {
+    throw createError(400, "No fields provided to update");
+  }
 
   if (data.password !== undefined) {
     validatePassword(data.password);
@@ -43,7 +68,9 @@ const updateUser = async (id, data) => {
 };
 
 const deleteUser = async (id) => {
-  return await User.findByIdAndDelete(id);
+  const user = await User.findByIdAndDelete(id);
+  if (!user) throw createError(404, "User not found");
+  return user;
 };
 
 module.exports = {
@@ -53,5 +80,3 @@ module.exports = {
   updateUser,
   deleteUser
 };
-
-

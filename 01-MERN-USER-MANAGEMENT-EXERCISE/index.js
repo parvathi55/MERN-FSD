@@ -19,6 +19,11 @@ app.get("/health", (req, res) => {
 
 app.use("/api/users", userRoutes);
 
+// Unknown routes return JSON 404 (must be after all routes)
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: "Route not found" });
+});
+
 app.use(errorMiddleware);
 
 const PORT = process.env.PORT || 5000;

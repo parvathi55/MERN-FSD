@@ -6,22 +6,22 @@ const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: true,
+      required: [true, "Name is required"],
       trim: true,
-      minlength: 1
+      minlength: [1, "Name cannot be empty"]
     },
     email: {
       type: String,
-      required: true,
+      required: [true, "Email is required"],
       unique: true,
       lowercase: true,
       trim: true,
-      match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please enter a valid email address"]
     },
     password: {
       type: String,
-      required: true,
-      minlength: 8,
+      required: [true, "Password is required"],
+      minlength: [8, "Password must be at least 8 characters"],
       validate: {
         validator: function(value) {
           return /^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,}$/.test(value);
@@ -32,17 +32,29 @@ const userSchema = new mongoose.Schema(
     },
     age: {
       type: Number,
-      required: true,
-      min: 18
+      required: [true, "Age is required"],
+      min: [18, "Age must be 18 or above"]
     },
     role: {
       type: String,
-      enum: ["USER", "ADMIN"],
+      enum: {
+        values: ["USER", "ADMIN"],
+        message: "Role must be USER or ADMIN"
+      },
       default: "USER"
     }
   },
   { timestamps: true }
 );
+
+// Never send the password hash (or __v) in any response
+userSchema.set("toJSON", {
+  transform: (doc, ret) => {
+    delete ret.password;
+    delete ret.__v;
+    return ret;
+  }
+});
 
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
@@ -54,4 +66,3 @@ userSchema.methods.comparePassword = async function (password) {
 };
 
 module.exports = mongoose.model("User", userSchema);
-

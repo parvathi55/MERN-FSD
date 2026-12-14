@@ -2,29 +2,14 @@
 const User = require("../model/userSchema");
 
 const registerUser = async (userData) => {
-  const { name, email, password, age } = userData;
+  const { name, email, password, age } = userData || {};
 
-  if (!name || !email || !password || age === undefined) {
-    const error = new Error("All fields are required");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const normalizedEmail = email.toLowerCase().trim();
-
-  const existingUser = await User.findOne({
-    email: normalizedEmail,
-  });
-
-  if (existingUser) {
-    const error = new Error("Email already exists");
-    error.statusCode = 409;
-    throw error;
-  }
-
+  // role is never taken from the body: register always creates a USER.
+  // Missing/invalid fields are reported by the schema as "Validation failed";
+  // a duplicate email is reported by MongoDB (code 11000) as 409.
   const user = await User.create({
     name,
-    email: normalizedEmail,
+    email,
     password,
     age,
     role: "USER",
