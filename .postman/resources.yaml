@@ -1,7 +1,0 @@
-# Use this workspace to collaborate
-workspace:
-  id: d3c1ac3b-c790-42b8-a680-5f65f776a6ae
-
-localResources:
-  collections:
-    - ../02-MERN-JWT-AUTH-EXERCISE/02-MERN-JWT-AUTH-EXERCISE.postman_collection.json
