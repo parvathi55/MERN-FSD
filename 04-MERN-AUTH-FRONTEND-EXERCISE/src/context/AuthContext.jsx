@@ -17,6 +17,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState("loading");
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   const refreshUser = async () => {
     try {
@@ -25,12 +26,17 @@ export function AuthProvider({ children }) {
 
       setUser(currentUser);
       setStatus("authenticated");
+      setSessionExpired(false);
 
       return currentUser;
     } catch (error) {
-      setUser(null);
-      setStatus("guest");
-      return null;
+      if (error.response?.status === 401) {
+        setUser(null);
+        setStatus("guest");
+        return null;
+      }
+
+      throw error;
     }
   };
 
@@ -40,6 +46,7 @@ export function AuthProvider({ children }) {
 
     setUser(loggedInUser);
     setStatus("authenticated");
+    setSessionExpired(false);
 
     return loggedInUser;
   };
@@ -50,15 +57,20 @@ export function AuthProvider({ children }) {
     } finally {
       setUser(null);
       setStatus("guest");
+      setSessionExpired(false);
     }
   };
 
   useEffect(() => {
-    refreshUser();
+    refreshUser().catch(() => {
+      setUser(null);
+      setStatus("guest");
+    });
 
     const handleUnauthorized = () => {
       setUser(null);
       setStatus("guest");
+      setSessionExpired(true);
     };
 
     window.addEventListener("auth-unauthorized", handleUnauthorized);
@@ -76,6 +88,7 @@ export function AuthProvider({ children }) {
       value={{
         user,
         status,
+        sessionExpired,
         login,
         logout,
         refreshUser,
@@ -95,3 +108,4 @@ export function useAuth() {
 
   return context;
 }
+

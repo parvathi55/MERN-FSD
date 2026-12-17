@@ -1,9 +1,12 @@
 
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { useNavigate } from "react-router";
 
 function DashboardPage() {
   const { user, logout, refreshUser } = useAuth();
+  const navigate = useNavigate();
+
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -11,7 +14,19 @@ function DashboardPage() {
     try {
       setLoading(true);
       setMessage("");
-      await refreshUser();
+
+      const currentUser = await refreshUser();
+
+      if (!currentUser) {
+        navigate("/login", {
+          replace: true,
+          state: {
+            message: "Session expired. Please log in again.",
+          },
+        });
+        return;
+      }
+
       setMessage("Profile refreshed successfully.");
     } catch {
       setMessage("Unable to refresh profile.");
@@ -24,6 +39,7 @@ function DashboardPage() {
     try {
       setLoading(true);
       await logout();
+      navigate("/login", { replace: true });
     } catch {
       setMessage("Logout failed. Please try again.");
     } finally {
@@ -41,7 +57,9 @@ function DashboardPage() {
     <main className="dashboard-container">
       <section className="dashboard-card">
         <h1>
-          {role === "ADMIN" ? "Admin Dashboard" : "User Dashboard"}
+          {role === "ADMIN"
+            ? "Admin Dashboard"
+            : "Customer Dashboard"}
         </h1>
 
         <h2>Welcome, {user.name}!</h2>
@@ -68,3 +86,4 @@ function DashboardPage() {
 }
 
 export default DashboardPage;
+
