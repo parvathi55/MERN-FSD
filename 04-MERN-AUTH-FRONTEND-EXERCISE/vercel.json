@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://mern-exercise-3-backend.onrender.com/api/:path*"
+      "destination": "https://mern-fsd-bank-requests.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",

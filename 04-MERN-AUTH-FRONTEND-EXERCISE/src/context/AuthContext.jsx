@@ -1,8 +1,8 @@
-
 import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -17,26 +17,32 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState("loading");
-  const [sessionExpired, setSessionExpired] = useState(false);
+  const [sessionMessage, setSessionMessage] = useState("");
+  const statusRef = useRef("loading");
+
+  const updateStatus = (nextStatus) => {
+    statusRef.current = nextStatus;
+    setStatus(nextStatus);
+  };
 
   const refreshUser = async () => {
+    const wasAuthenticated = statusRef.current === "authenticated";
     try {
       const response = await getCurrentUser();
       const currentUser = response.user || response.data || response;
 
       setUser(currentUser);
-      setStatus("authenticated");
-      setSessionExpired(false);
+      updateStatus("authenticated");
+      setSessionMessage("");
 
       return currentUser;
-    } catch (error) {
-      if (error.response?.status === 401) {
-        setUser(null);
-        setStatus("guest");
-        return null;
+    } catch {
+      if (wasAuthenticated) {
+        setSessionMessage("Session expired, please login again");
       }
-
-      throw error;
+      setUser(null);
+      updateStatus("guest");
+      return null;
     }
   };
 
@@ -45,8 +51,8 @@ export function AuthProvider({ children }) {
     const loggedInUser = response.user || response.data || response;
 
     setUser(loggedInUser);
-    setStatus("authenticated");
-    setSessionExpired(false);
+    updateStatus("authenticated");
+    setSessionMessage("");
 
     return loggedInUser;
   };
@@ -56,21 +62,24 @@ export function AuthProvider({ children }) {
       await logoutUser();
     } finally {
       setUser(null);
-      setStatus("guest");
-      setSessionExpired(false);
+      updateStatus("guest");
+      setSessionMessage("");
     }
   };
 
+  const clearSessionMessage = () => {
+    setSessionMessage("");
+  };
+
   useEffect(() => {
-    refreshUser().catch(() => {
-      setUser(null);
-      setStatus("guest");
-    });
+    refreshUser();
 
     const handleUnauthorized = () => {
+      if (statusRef.current === "authenticated") {
+        setSessionMessage("Session expired, please login again");
+      }
       setUser(null);
-      setStatus("guest");
-      setSessionExpired(true);
+      updateStatus("guest");
     };
 
     window.addEventListener("auth-unauthorized", handleUnauthorized);
@@ -88,7 +97,8 @@ export function AuthProvider({ children }) {
       value={{
         user,
         status,
-        sessionExpired,
+        sessionMessage,
+        clearSessionMessage,
         login,
         logout,
         refreshUser,
@@ -108,4 +118,3 @@ export function useAuth() {
 
   return context;
 }
-
